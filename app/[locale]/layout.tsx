@@ -130,8 +130,8 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <head>
         {/* Preconnect to Vercel Blob storage so hero/product images load faster */}
-        <link rel="preconnect" href="https://6s8tebgl9cnxoeev.public.blob.vercel-storage.com" />
-        <link rel="dns-prefetch" href="https://6s8tebgl9cnxoeev.public.blob.vercel-storage.com" />
+        <link rel="preconnect" href="https://ks6ynh8adgqpongc.public.blob.vercel-storage.com" />
+        <link rel="dns-prefetch" href="https://ks6ynh8adgqpongc.public.blob.vercel-storage.com" />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         {/* Max-width shell — caps the UI on ultra-wide displays */}
