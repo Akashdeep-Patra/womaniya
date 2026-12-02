@@ -15,6 +15,7 @@ import {
   Sheet,
   SheetContent,
   SheetClose,
+  SheetTrigger,
 } from '@/components/ui/sheet';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
@@ -251,27 +252,42 @@ export function SearchPalette({
     );
   };
 
-  const triggerButton = (
-    <button
-      onClick={() => onOpenChange(true)}
-      aria-label="Search"
-      className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
-    >
-      <SearchIcon className="h-4 w-4 shrink-0" />
-      <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
-        Search
-      </span>
-    </button>
+  const mobileTrigger = (
+    <SheetTrigger>
+      <button
+        aria-label="Search"
+        className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
+      >
+        <SearchIcon className="h-4 w-4 shrink-0" />
+        <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
+          Search
+        </span>
+      </button>
+    </SheetTrigger>
+  );
+
+  const desktopTrigger = (
+    <DialogPrimitive.Trigger asChild>
+      <button
+        aria-label="Search"
+        className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
+      >
+        <SearchIcon className="h-4 w-4 shrink-0" />
+        <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
+          Search
+        </span>
+      </button>
+    </DialogPrimitive.Trigger>
   );
 
   if (isMobile) {
     // Mobile: bottom sheet
     return (
       <Sheet open={isOpen} onOpenChange={onOpenChange}>
-        {triggerButton}
+        {mobileTrigger}
         <SheetContent
           side="bottom"
-          className="max-h-[85vh] border-t rounded-t-2xl p-4 sm:p-6"
+          className="z-60 max-h-[85vh] border-t rounded-t-2xl p-4 sm:p-6"
           showCloseButton={false}
         >
           <div className="flex items-center justify-between mb-4">
@@ -322,11 +338,11 @@ export function SearchPalette({
   // Desktop: centered modal dialog
   return (
     <DialogPrimitive.Root open={isOpen} onOpenChange={onOpenChange}>
-      {triggerButton}
+      {desktopTrigger}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-60 bg-black/40 backdrop-blur-sm" />
         <DialogPrimitive.Content
-          className="fixed top-[min(20vh,140px)] left-1/2 -translate-x-1/2 max-w-[560px] rounded-2xl border border-border bg-background p-0 shadow-2xl outline-none"
+          className="z-60 fixed top-[min(20vh,140px)] left-1/2 -translate-x-1/2 max-w-[560px] rounded-2xl border border-border bg-background p-0 shadow-2xl outline-none"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border/50">
             <div className="relative flex-1">

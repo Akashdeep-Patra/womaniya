@@ -216,16 +216,18 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 p-1.5 bg-background/80 md:bg-background/50 md:backdrop-blur-md rounded-full shadow-sm border border-border/20">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
-            >
-              <SearchIcon className="h-4 w-4 shrink-0" />
-              <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
-                Search
-              </span>
-            </button>
+            {!isScrolled && (
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search"
+                className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
+              >
+                <SearchIcon className="h-4 w-4 shrink-0" />
+                <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
+                  Search
+                </span>
+              </button>
+            )}
           </div>
         </motion.div>
 
@@ -273,16 +275,18 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 border-l border-border/50 pl-4 lg:pl-0 lg:border-none">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
-            <button
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
-            >
-              <SearchIcon className="h-4 w-4 shrink-0" />
-              <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
-                Search
-              </span>
-            </button>
+            {isScrolled && (
+              <button
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search"
+                className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
+              >
+                <SearchIcon className="h-4 w-4 shrink-0" />
+                <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
+                  Search
+                </span>
+              </button>
+            )}
           </div>
         </motion.div>
 
