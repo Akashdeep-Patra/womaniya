@@ -97,21 +97,32 @@ const getBaseUrl = () => {
  */
 async function toSatoriSafeDataUrl(url: string): Promise<string | undefined> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
+      // The original never changes once uploaded — do not refetch it per render.
+      next: { revalidate: 86400 },
+    });
     if (!res.ok) return undefined;
 
     const buffer = Buffer.from(await res.arrayBuffer());
     const contentType = res.headers.get('content-type') ?? '';
 
+    // The image is drawn into a 42%-wide panel (≈504 px of a 1200 px card), so
+    // downscale before handing it to Satori. Reshaping a multi-megabyte original
+    // inside the renderer was the single largest CPU cost in this route.
+    const sized = await sharp(buffer)
+      .resize({ width: 840, withoutEnlargement: true })
+      .toBuffer();
+
     if (contentType.includes('image/jpeg') || contentType.includes('image/jpg')) {
-      return `data:image/jpeg;base64,${buffer.toString('base64')}`;
+      return `data:image/jpeg;base64,${sized.toString('base64')}`;
     }
     if (contentType.includes('image/png')) {
-      return `data:image/png;base64,${buffer.toString('base64')}`;
+      return `data:image/png;base64,${sized.toString('base64')}`;
     }
 
     // WebP, AVIF, GIF, or unknown — convert to PNG via sharp
-    const png = await sharp(buffer).png().toBuffer();
+    const png = await sharp(sized).png({ compressionLevel: 9 }).toBuffer();
     return `data:image/png;base64,${png.toString('base64')}`;
   } catch {
     return undefined;
@@ -161,7 +172,7 @@ export async function generateOgImage({
     ? subtitle.slice(0, 127) + '…'
     : subtitle;
 
-  return new ImageResponse(
+  const image = new ImageResponse(
     (
       <div
         style={{
@@ -497,4 +508,14 @@ export async function generateOgImage({
       ],
     }
   );
+
+  // Without an explicit s-maxage every crawler and social fetch re-renders the
+  // whole image (fonts + blob download + Satori + PNG encode). With it, the CDN
+  // serves repeats, so cached previews and repeat crawls cost zero CPU.
+  image.headers.set(
+    'Cache-Control',
+    'public, max-age=0, s-maxage=86400, stale-while-revalidate=86400',
+  );
+
+  return image;
 }
