@@ -27,7 +27,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email as string;
         const password = credentials.password as string;
 
-        // 1. Check database first
+        // Check database — single source of truth for admins
         const dbAdmins = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
         const adminUser = dbAdmins[0];
 
@@ -35,29 +35,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const isValid = await bcrypt.compare(password, adminUser.password_hash);
           if (isValid) {
             return {
-              id:    adminUser.id.toString(),
-              email: adminUser.email,
-              name:  'Womaniya Admin',
+              id:     adminUser.id.toString(),
+              email:  adminUser.email,
+              name:   'Womaniya Admin',
+              isRoot: adminUser.is_root,
             };
           }
-          // If found in DB but wrong password, don't fallback to env
           return null;
         }
 
-        // 2. Fallback to Environment Variables (if no DB user is set up yet)
-        const adminEmail    = process.env.ADMIN_EMAIL;
-        const adminPassword = process.env.ADMIN_PASSWORD;
-
-        if (
-          email    === adminEmail &&
-          password === adminPassword
-        ) {
-          return {
-            id:    'env-1',
-            email: adminEmail,
-            name:  'Womaniya Admin',
-          };
-        }
         return null;
       },
     }),
