@@ -110,7 +110,7 @@ function GalleryCard({
       style={{ transformStyle: 'preserve-3d' }}
     >
       <motion.div
-        className="w-[55vw] sm:w-[260px] lg:w-[320px] xl:w-[380px] aspect-3/4 rounded-2xl md:rounded-3xl overflow-hidden border border-white/10 will-change-transform bg-background"
+        className="relative w-[55vw] sm:w-[260px] lg:w-[320px] xl:w-[380px] aspect-3/4 rounded-2xl md:rounded-3xl overflow-hidden border border-white/10 will-change-transform bg-background"
         style={{
           x,
           y,

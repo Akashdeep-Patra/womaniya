@@ -78,8 +78,9 @@ export function AbstractConnectionIcon({
         <motion.path 
           d="M 40 50 C 45 40, 55 40, 60 50 C 55 60, 45 60, 40 50 Z" 
           strokeWidth="1" opacity="0.8"
-          initial={{ pathLength: 0, fill: "transparent" }}
-          whileInView={{ pathLength: 1, fill: `${color}1A` }} // 1A is ~10% opacity
+          initial={{ pathLength: 0, fillOpacity: 0 }}
+          whileInView={{ pathLength: 1, fillOpacity: 0.1 }}
+          style={{ fill: color }}
           viewport={{ once: true }}
           transition={{ duration: 1.5, ease: "easeInOut", delay: 1.2 }}
         />

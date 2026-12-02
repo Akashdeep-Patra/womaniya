@@ -8,8 +8,8 @@ import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { BrandMascot } from '@/components/illustrations/BrandMascot';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, SearchIcon } from 'lucide-react';
-import { SearchPalette } from '@/components/ui/search-palette';
+import { Moon, Sun } from 'lucide-react';
+import { SearchPalette, SearchTrigger } from '@/components/ui/search-palette';
 
 const SCROLL_THRESHOLD = 150;
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
@@ -213,18 +213,7 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 p-1.5 bg-background/80 md:bg-background/50 md:backdrop-blur-md rounded-full shadow-sm border border-border/20">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
-            {!isScrolled && (
-              <button
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search"
-                className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
-              >
-                <SearchIcon className="h-4 w-4 shrink-0" />
-                <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
-                  Search
-                </span>
-              </button>
-            )}
+            <SearchTrigger onClick={() => setSearchOpen(true)} />
           </div>
         </motion.div>
         )}
@@ -270,18 +259,7 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 border-l border-border/50 pl-4 lg:pl-0 lg:border-none">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
-            {isScrolled && (
-              <button
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search"
-                className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 backdrop-blur-md px-2.5 py-1.5 text-foreground/80 hover:bg-background hover:border-primary transition-colors"
-              >
-                <SearchIcon className="h-4 w-4 shrink-0" />
-                <span className="font-sans-en text-[10px] tracking-[0.18em] font-medium uppercase">
-                  Search
-                </span>
-              </button>
-            )}
+            <SearchTrigger onClick={() => setSearchOpen(true)} />
           </div>
         </motion.div>
         )}
