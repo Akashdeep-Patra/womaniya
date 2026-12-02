@@ -169,20 +169,17 @@ export function Header() {
       {/* ── HEADER ── */}
       <header id="nav" className="fixed top-0 left-1/2 -translate-x-1/2 z-50 pointer-events-none pt-4 md:pt-5 flex justify-center w-full max-w-[1800px] h-24">
         
-        {/* Phase 1: Expanded Header */}
-        <motion.div
-          initial={false}
-          animate={{ 
-            opacity: isScrolled ? 0 : 1, 
-            y: isScrolled ? -15 : 0,
-            scale: isScrolled ? 0.98 : 1
-          }}
-          transition={{ duration: 0.4, ease: EASE }}
-          className={cn(
-            "absolute top-4 md:top-5 w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between origin-top",
-            isScrolled ? "pointer-events-none" : "pointer-events-auto"
-          )}
-        >
+        {/* Phase 1: Expanded Header — only rendered when not scrolled */}
+        {!isScrolled && (
+          <motion.div
+            initial={{ opacity: 0, y: -15, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className={cn(
+              "absolute top-4 md:top-5 w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between origin-top",
+              "pointer-events-auto"
+            )}
+          >
           {/* Expanded Logo */}
           <Link prefetch={true}
             href={`/${locale}`}
@@ -230,21 +227,19 @@ export function Header() {
             )}
           </div>
         </motion.div>
+        )}
 
-        {/* Phase 2: Compact Header */}
-        <motion.div
-          initial={false}
-          animate={{ 
-            opacity: isScrolled ? 1 : 0, 
-            y: isScrolled ? 0 : 15,
-            scale: isScrolled ? 1 : 0.98
-          }}
-          transition={{ duration: 0.4, ease: EASE }}
-          className={cn(
-            "absolute top-4 md:top-5 flex items-center bg-background/95 md:bg-background/85 md:backdrop-blur-md border border-border/60 shadow-lg rounded-full px-2 pr-4 md:px-3 md:pr-5 py-1.5 gap-4 lg:gap-8 w-max origin-top",
-            isScrolled ? "pointer-events-auto" : "pointer-events-none"
-          )}
-        >
+        {/* Phase 2: Compact Header — only rendered when scrolled */}
+        {isScrolled && (
+          <motion.div
+            initial={{ opacity: 0, y: 15, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className={cn(
+              "absolute top-4 md:top-5 flex items-center bg-background/95 md:bg-background/85 md:backdrop-blur-md border border-border/60 shadow-lg rounded-full px-2 pr-4 md:px-3 md:pr-5 py-1.5 gap-4 lg:gap-8 w-max origin-top",
+              "pointer-events-auto"
+            )}
+          >
           {/* Compact Logo */}
           <Link prefetch={true}
             href={`/${locale}`}
@@ -289,6 +284,7 @@ export function Header() {
             )}
           </div>
         </motion.div>
+        )}
 
       </header>
 
