@@ -2,6 +2,7 @@
 
 import { auth } from '@/auth';
 import { del, head } from '@vercel/blob';
+import { getBlobToken } from '@/lib/blob-token';
 import { db } from '@/lib/db';
 import { products, productImages, categories, collections, banners, pages, testimonials, mediaAssets } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -96,7 +97,7 @@ export async function swapBlobUrl(
 
   // SAFETY: Verify the new blob actually exists before changing any DB records
   try {
-    await head(newUrl);
+          await head(newUrl, { token: getBlobToken() });
   } catch {
     throw new Error(`New blob not found at ${newUrl} — aborting swap to protect existing references`);
   }
@@ -199,7 +200,7 @@ export async function swapBlobUrl(
   // Even if this fails, the new URL is already in the DB — the old blob just becomes an orphan
   // (the cleanup cron will eventually remove it)
   try {
-    await del(oldUrl);
+    await del(oldUrl, { token: getBlobToken() });
   } catch (e) {
     logger.warn('Failed to delete old blob after successful swap — will be cleaned up by cron', { oldUrl, error: e });
   }

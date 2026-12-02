@@ -2,7 +2,8 @@
 import { auth } from '@/auth';
 
 import { revalidatePath } from 'next/cache';
-import { del, list } from '@vercel/blob';
+import { del, list, head } from '@vercel/blob';
+import { getBlobToken } from '@/lib/blob-token';;
 import { db }             from '@/lib/db';
 import { mediaAssets, products, productImages, categories, collections, banners, pages, testimonials } from '@/db/schema';
 import { eq, sql }        from 'drizzle-orm';
@@ -93,7 +94,7 @@ export async function deleteMedia(id: number) {
 
   if (asset?.url) {
     try {
-      await del(asset.url);
+      await del(asset.url, { token: getBlobToken() });
     } catch (e) {
       logger.warn('Failed to delete blob, removing DB record anyway', { url: asset.url, error: e });
     }
@@ -211,7 +212,7 @@ export async function syncMediaFromEntities(): Promise<{ added: number }> {
     let blobCursor: string | undefined;
     let blobAdded = 0;
     do {
-      const { blobs, cursor: next } = await list({ cursor: blobCursor, limit: 1000 });
+      const { blobs, cursor: next } = await list({ cursor: blobCursor, limit: 1000, token: getBlobToken() });
       blobCursor = next;
       const blobVals: { url: string; filename: string; mime_type: string | null }[] = [];
       for (const blob of blobs) {
@@ -258,7 +259,7 @@ export async function deleteUnlinkedMedia(): Promise<{ deleted: number; freedByt
   for (const m of unlinked) {
     // Delete blob
     try {
-      await del(m.url);
+      await del(m.url, { token: getBlobToken() });
     } catch (e) {
       logger.warn('Failed to delete unlinked blob, removing DB record anyway', { url: m.url, error: e });
     }

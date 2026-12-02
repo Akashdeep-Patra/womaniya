@@ -3,6 +3,7 @@ import { list, del } from '@vercel/blob';
 import { db } from '@/lib/db';
 import { sql } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
+import { getBlobToken } from '@/lib/blob-token';
 
 const GRACE_PERIOD_MS = 48 * 60 * 60 * 1000; // 48 hours
 
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest) {
     let cursor: string | undefined;
 
     do {
-      const result = await list({ cursor, limit: 1000 });
+      const result = await list({ cursor, limit: 1000, token: getBlobToken() });
       for (const blob of result.blobs) {
         if (new Date(blob.uploadedAt) > cutoff) continue;
         if (!referencedUrls.has(blob.url)) {
@@ -103,7 +104,7 @@ export async function GET(request: NextRequest) {
       const batchSize = 100;
       for (let i = 0; i < orphans.length; i += batchSize) {
         const batch = orphans.slice(i, i + batchSize).map((o) => o.url);
-        await del(batch);
+        await del(batch, { token: getBlobToken() });
       }
       logger.info('Blob cleanup: deleted orphans', {
         count: orphans.length,
