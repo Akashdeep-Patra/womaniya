@@ -4,8 +4,16 @@ config({ path: '.env.local' });
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 
+// Read database URL from env (set this in Vercel dashboard or .env.local)
+// Never commit actual connection strings to repo — use Vercel env vars instead
+const dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) {
+  console.error('❌ DATABASE_URL env var not set — cannot seed admin without DB connection');
+  process.exit(1);
+}
+
 const pool = new Pool({
-  connectionString: 'postgres://neondb_owner:REDACTED_PASSWORD@ep-noisy-feather-bi0o0v6u-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
+  connectionString: dbUrl
 });
 
 async function main() {
