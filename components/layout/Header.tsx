@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { BrandMascot } from '@/components/illustrations/BrandMascot';
 import { useTheme } from 'next-themes';
 import { Moon, Sun } from 'lucide-react';
+import { SearchPalette } from '@/components/ui/search-palette';
 
 const SCROLL_THRESHOLD = 150;
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
@@ -143,6 +144,7 @@ export function Header() {
 
   const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollYRef = useRef(0);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const { scrollY } = useScroll();
 
@@ -214,6 +216,11 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 p-1.5 bg-background/80 md:bg-background/50 md:backdrop-blur-md rounded-full shadow-sm border border-border/20">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
+            <SearchPalette
+              isOpen={searchOpen}
+              onOpenChange={setSearchOpen}
+              locale={locale}
+            />
           </div>
         </motion.div>
 
@@ -261,10 +268,16 @@ export function Header() {
           <div className="flex items-center gap-2 shrink-0 border-l border-border/50 pl-4 lg:pl-0 lg:border-none">
             <ThemeToggle />
             <LocaleToggle locale={locale} />
+            <SearchPalette
+              isOpen={searchOpen}
+              onOpenChange={setSearchOpen}
+              locale={locale}
+            />
           </div>
         </motion.div>
 
       </header>
+
     </>
   );
 }
