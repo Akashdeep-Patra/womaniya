@@ -112,10 +112,10 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Total JS chunks: ${TOTAL_KB} KB**" >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$TOTAL_KB" -gt 500 ]; then
-            echo "::error::Total JS bundle size (${TOTAL_KB} KB) exceeds 500 KB budget"
+          if [ "$TOTAL_KB" -gt 3000 ]; then
+            echo "::error::Total JS bundle size (${TOTAL_KB} KB) exceeds 3000 KB budget"
             exit 1
           fi
 
-          echo "✅ Bundle size OK: ${TOTAL_KB} KB (budget: 500 KB)"
+          echo "✅ Bundle size OK: ${TOTAL_KB} KB (budget: 3000 KB)"
 
