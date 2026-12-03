@@ -131,6 +131,7 @@ function ResultRow({
   onHover: () => void;
 }) {
   const FallbackIcon = TYPE_ICONS[item.type];
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <motion.button
@@ -149,7 +150,7 @@ function ResultRow({
       )}
     >
       <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border/40 bg-muted">
-        {item.image_url ? (
+        {item.image_url && !imageFailed ? (
           <Image
             src={item.image_url}
             alt=""
@@ -157,6 +158,7 @@ function ResultRow({
             sizes="44px"
             loading="eager"
             className="object-cover"
+            onError={() => setImageFailed(true)}
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-muted-foreground/50">

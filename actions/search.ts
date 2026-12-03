@@ -53,6 +53,15 @@ function bestScore(title: string | null | undefined, description: string | null 
   return Math.max(scoreText(title, q), scoreText(description, q) - 8);
 }
 
+/** First usable media URL, so a result never renders without an image. */
+function resolveImage(...candidates: (string | null | undefined)[]): string {
+  for (const candidate of candidates) {
+    const value = typeof candidate === 'string' ? candidate.trim() : '';
+    if (value && value !== 'null' && value !== 'undefined') return value;
+  }
+  return FALLBACK_IMAGE;
+}
+
 export async function searchContent(opts: SearchOptions): Promise<SearchResult[]> {
   const { query, locale, limit = SEARCH_LIMIT } = opts;
   const trimmed = query.trim();
@@ -72,7 +81,15 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
           slug: products.slug,
           title: isBn ? products.name_bn : products.name_en,
           description: isBn ? products.description_bn : products.description_en,
-          image_url: products.image_url,
+          image_url: sql<string | null>`coalesce(
+            nullif(${products.image_url}, ''),
+            (
+              select pi.image_url from product_images pi
+              where pi.product_id = ${sql.raw('"products"."id"')} and coalesce(pi.image_url, '') <> ''
+              order by pi.is_primary desc, pi.sort_order asc, pi.id asc
+              limit 1
+            )
+          )`,
         })
         .from(products)
         .where(
@@ -92,24 +109,24 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
           title: isBn ? collections.name_bn : collections.name_en,
           description: isBn ? collections.description_bn : collections.description_en,
           image_url: sql<string | null>`coalesce(
-            ${collections.hero_image_url},
-            ${collections.carousel_images}->>0,
+            nullif(${collections.hero_image_url}, ''),
+            nullif(${collections.carousel_images}->>0, ''),
             (
               select p.image_url from products p
               join collection_products cp on cp.product_id = p.id
-              where cp.collection_id = collections.id and p.image_url is not null
+              where cp.collection_id = ${sql.raw('"collections"."id"')} and coalesce(p.image_url, '') <> ''
               order by cp.sort_order asc, p.id asc
               limit 1
             ),
             (
               select b.image_url from banners b
-              where b.collection_id = collections.id and b.image_url is not null
+              where b.collection_id = ${sql.raw('"collections"."id"')} and coalesce(b.image_url, '') <> ''
               order by b.sort_order asc, b.id asc
               limit 1
             ),
             (
               select b.images->>0 from banners b
-              where b.collection_id = collections.id and b.images is not null
+              where b.collection_id = ${sql.raw('"collections"."id"')} and coalesce(b.images->>0, '') <> ''
               order by b.sort_order asc, b.id asc
               limit 1
             )
@@ -134,17 +151,23 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
           title: isBn ? categories.name_bn : categories.name_en,
           description: isBn ? categories.description_bn : categories.description_en,
           image_url: sql<string | null>`coalesce(
-            ${categories.hero_image_url},
-            ${categories.carousel_images}->>0,
+            nullif(${categories.hero_image_url}, ''),
+            nullif(${categories.carousel_images}->>0, ''),
             (
               select p.image_url from products p
-              where p.category_id = categories.id and p.image_url is not null
+              where p.category_id = ${sql.raw('"categories"."id"')} and coalesce(p.image_url, '') <> ''
               order by p.id asc
               limit 1
             ),
             (
               select b.image_url from banners b
-              where b.category_id = categories.id and b.image_url is not null
+              where b.category_id = ${sql.raw('"categories"."id"')} and coalesce(b.image_url, '') <> ''
+              order by b.sort_order asc, b.id asc
+              limit 1
+            ),
+            (
+              select b.images->>0 from banners b
+              where b.category_id = ${sql.raw('"categories"."id"')} and coalesce(b.images->>0, '') <> ''
               order by b.sort_order asc, b.id asc
               limit 1
             )
@@ -167,7 +190,26 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
           id: pages.id,
           slug: pages.slug,
           title: isBn ? pages.title_bn : pages.title_en,
-          image_url: sql<string | null>`coalesce(${pages.hero_image_url}, ${pages.images}->>0)`,
+          // Page media lives in three places: the page hero, its image list, and
+          // the media inside its content sections (hero/image_text/gallery).
+          image_url: sql<string | null>`coalesce(
+            nullif(${pages.hero_image_url}, ''),
+            nullif(${pages.images}->>0, ''),
+            (
+              select nullif(s.content_json->>'image_url', '') from page_sections s
+              where s.page_id = ${sql.raw('"pages"."id"')}
+                and coalesce(s.content_json->>'image_url', '') <> ''
+              order by s.sort_order asc, s.id asc
+              limit 1
+            ),
+            (
+              select nullif(s.content_json->'images'->>0, '') from page_sections s
+              where s.page_id = ${sql.raw('"pages"."id"')}
+                and coalesce(s.content_json->'images'->>0, '') <> ''
+              order by s.sort_order asc, s.id asc
+              limit 1
+            )
+          )`,
           images: pages.images,
         })
         .from(pages)
@@ -185,17 +227,35 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
           slug: campaigns.slug,
           title: isBn ? campaigns.name_bn : campaigns.name_en,
           description: isBn ? campaigns.description_bn : campaigns.description_en,
+          // Campaigns carry no media of their own: use their banners, then the
+          // collection their CTA points at (e.g. /en/collection/flash-summer-sale).
           image_url: sql<string | null>`coalesce(
             (
               select b.image_url from banners b
-              where b.campaign_id = campaigns.id and b.image_url is not null
+              where b.campaign_id = ${sql.raw('"campaigns"."id"')} and coalesce(b.image_url, '') <> ''
               order by b.sort_order asc, b.id asc
               limit 1
             ),
             (
               select b.images->>0 from banners b
-              where b.campaign_id = campaigns.id and b.images is not null
+              where b.campaign_id = ${sql.raw('"campaigns"."id"')} and coalesce(b.images->>0, '') <> ''
               order by b.sort_order asc, b.id asc
+              limit 1
+            ),
+            (
+              select coalesce(
+                nullif(c.hero_image_url, ''),
+                nullif(c.carousel_images->>0, ''),
+                (
+                  select p.image_url from products p
+                  join collection_products cp on cp.product_id = p.id
+                  where cp.collection_id = c.id and coalesce(p.image_url, '') <> ''
+                  order by cp.sort_order asc, p.id asc
+                  limit 1
+                )
+              )
+              from collections c
+              where c.slug = substring(${campaigns.cta_url} from '([^/?#]+)/?$')
               limit 1
             )
           )`,
@@ -221,7 +281,7 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
       slug: p.slug,
       title: (p.title as string) || '',
       description: p.description ?? undefined,
-      image_url: p.image_url,
+      image_url: resolveImage(p.image_url),
       matchPercentage: bestScore(p.title as string, p.description, trimmed),
       url: `/${locale}/shop/${p.slug}`,
     });
@@ -233,7 +293,7 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
       slug: c.slug,
       title: (c.title as string) || '',
       description: c.description ?? undefined,
-      image_url: c.image_url ?? c.carousel_images?.[0] ?? FALLBACK_IMAGE,
+      image_url: resolveImage(c.image_url, c.carousel_images?.[0]),
       matchPercentage: bestScore(c.title as string, c.description, trimmed),
       url: `/${locale}/collection/${c.slug}`,
     });
@@ -245,7 +305,7 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
       slug: c.slug,
       title: (c.title as string) || '',
       description: c.description ?? undefined,
-      image_url: c.image_url ?? c.carousel_images?.[0] ?? FALLBACK_IMAGE,
+      image_url: resolveImage(c.image_url, c.carousel_images?.[0]),
       matchPercentage: bestScore(c.title as string, c.description, trimmed),
       url: `/${locale}/category/${c.slug}`,
     });
@@ -256,7 +316,7 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
       id: p.id,
       slug: p.slug,
       title: (p.title as string) || '',
-      image_url: p.image_url ?? p.images?.[0] ?? FALLBACK_IMAGE,
+      image_url: resolveImage(p.image_url, p.images?.[0]),
       matchPercentage: bestScore(p.title as string, undefined, trimmed),
       url: `/${locale}/pages/${p.slug}`,
     });
@@ -268,7 +328,7 @@ export async function searchContent(opts: SearchOptions): Promise<SearchResult[]
       slug: c.slug,
       title: (c.title as string) || '',
       description: c.description ?? undefined,
-      image_url: c.image_url ?? FALLBACK_IMAGE,
+      image_url: resolveImage(c.image_url),
       matchPercentage: bestScore(c.title as string, c.description, trimmed),
       url: `/${locale}/campaign/${c.slug}`,
     });
