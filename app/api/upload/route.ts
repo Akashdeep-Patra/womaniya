@@ -36,6 +36,9 @@ export async function POST(request: Request): Promise<NextResponse> {
         return {
           allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif'],
           maximumSizeInBytes: 25 * 1024 * 1024, // 25MB
+          // Uploads are unique, immutable files: cache them in browsers for a year
+          // instead of the one-month default.
+          cacheControlMaxAge: 31536000,
           tokenPayload: JSON.stringify({
             userId: session.user?.id || 'admin',
           }),

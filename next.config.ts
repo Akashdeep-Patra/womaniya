@@ -38,6 +38,13 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      // Immutable, fingerprinted media: let browsers keep it in the HTTP cache.
+      // The platform serves public/ files with `public, max-age=0,
+      // must-revalidate`, which forces a revalidation on every page view.
+      source: '/:path*.:ext(jpg|jpeg|png|webp|avif|gif|svg)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
+    {
       // CORS for same-origin API routes (admin uploads, web vitals, media)
       source: '/api/:path*',
       headers: [
@@ -49,6 +56,10 @@ const nextConfig: NextConfig = {
     },
   ],
   images: {
+    // Local public/ media is served directly (see lib/image-loader.ts) so it keeps
+    // the immutable cache headers set above; remote media still gets optimized.
+    loader: 'custom',
+    loaderFile: './lib/image-loader.ts',
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
