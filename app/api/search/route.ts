@@ -1,40 +1,24 @@
-import { type NextRequest } from 'next/server';
-import { search, refreshSearchIndex, indexEntity, removeFromIndex } from '@/actions/search';
-import { unstable_cache } from 'next/cache';
+import { NextResponse } from 'next/server';
+import { getSearchResults } from '@/actions/search';
 
 export const dynamic = 'force-dynamic';
 
-// ─── GET /api/search?q=term ──────────────────────────────────────
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get('q') || '';
-  const limit = searchParams.get('limit') ? Number(searchParams.get('limit')) : 20;
+  const q = searchParams.get('q') ?? '';
+  const locale = searchParams.get('locale') ?? 'en';
+  const limit = searchParams.get('limit')
+    ? parseInt(searchParams.get('limit')!, 10)
+    : undefined;
 
-  const result = await search(query, limit);
-
-  return new Response(JSON.stringify(result), {
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 's-maxage=60, stale-while-revalidate',
-    },
-  });
-}
-
-// ─── POST /api/search/refresh ────────────────────────────────────
-// Admin-only: refresh the search index (clear + rebuild from DB)
-export async function POST(request: NextRequest) {
-  // Simple auth check - only root admin
-  const authHeader = request.headers.get('authorization');
-  if (!process.env.ADMIN_PASSWORD || authHeader !== `Bearer ${process.env.ADMIN_PASSWORD}`) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' },
-    });
+  try {
+    const results = await getSearchResults(q, locale, limit);
+    return NextResponse.json({ results, query: q, count: results.length });
+  } catch (error) {
+    console.error('Search API error:', error);
+    return NextResponse.json(
+      { error: 'Search failed', results: [], query: q },
+      { status: 500 }
+    );
   }
-
-  await refreshSearchIndex();
-
-  return new Response(JSON.stringify({ success: true, message: 'Search index refreshed' }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
 }

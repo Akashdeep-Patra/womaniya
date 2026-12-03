@@ -27,24 +27,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email as string;
         const password = credentials.password as string;
 
-        // Check database — single source of truth for admins
+        // Only DB-backed admins can sign in. No env-password fallback.
         const dbAdmins = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
         const adminUser = dbAdmins[0];
 
-        if (adminUser) {
-          const isValid = await bcrypt.compare(password, adminUser.password_hash);
-          if (isValid) {
-            return {
-              id:     adminUser.id.toString(),
-              email:  adminUser.email,
-              name:   'Womaniya Admin',
-              isRoot: adminUser.is_root,
-            };
-          }
+        if (!adminUser) {
           return null;
         }
 
-        return null;
+        const isValid = await bcrypt.compare(password, adminUser.password_hash);
+        if (!isValid) {
+          return null;
+        }
+
+        return {
+          id:    adminUser.id.toString(),
+          email: adminUser.email,
+          name:  'Womaniya Admin',
+        };
       },
     }),
   ],
@@ -75,4 +75,3 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
-

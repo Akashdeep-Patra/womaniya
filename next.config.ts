@@ -3,6 +3,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const nextConfig: NextConfig = {
   experimental: {
     staleTimes: {
@@ -38,6 +40,13 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      // Immutable, fingerprinted media: let browsers keep it in the HTTP cache.
+      // The platform serves public/ files with `public, max-age=0,
+      // must-revalidate`, which forces a revalidation on every page view.
+      source: '/:path*.:ext(jpg|jpeg|png|webp|avif|gif|svg)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
+    {
       // CORS for same-origin API routes (admin uploads, web vitals, media)
       source: '/api/:path*',
       headers: [
@@ -49,6 +58,9 @@ const nextConfig: NextConfig = {
     },
   ],
   images: {
+    // Keep the built-in loader/optimizer: `images.loader: 'custom'` makes Next
+    // answer every /_next/image request with a 404 (next-server.js), which
+    // breaks all remote media.
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
@@ -58,11 +70,11 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: '*.public.blob.vercel-storage.com',
       },
-      {
-        // Allow any https image in dev for placeholder images
-        protocol: 'https',
-        hostname: '**',
-      },
+      // Any https host is only allowed while developing (placeholder art).
+      // In production that would turn /_next/image into an open image proxy.
+      ...(isProduction
+        ? []
+        : [{ protocol: 'https' as const, hostname: '**' }]),
     ],
   },
 };

@@ -61,7 +61,7 @@ export default async function CollectionsPage({ params }: Props) {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {collections.map((collection) => {
+          {collections.map((collection, index) => {
             const name = isBn && collection.name_bn ? collection.name_bn : collection.name_en;
             const desc = isBn && collection.description_bn ? collection.description_bn : collection.description_en;
             const coverImage = ((collection.carousel_images as string[] | null) ?? [])[0] ?? null;
@@ -78,6 +78,8 @@ export default async function CollectionsPage({ params }: Props) {
                       src={coverImage}
                       alt={name}
                       fill
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={index === 0 ? 'high' : undefined}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
