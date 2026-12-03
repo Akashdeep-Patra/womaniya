@@ -3,6 +3,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const nextConfig: NextConfig = {
   experimental: {
     staleTimes: {
@@ -68,11 +70,11 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: '*.public.blob.vercel-storage.com',
       },
-      {
-        // Allow any https image in dev for placeholder images
-        protocol: 'https',
-        hostname: '**',
-      },
+      // Any https host is only allowed while developing (placeholder art).
+      // In production that would turn /_next/image into an open image proxy.
+      ...(isProduction
+        ? []
+        : [{ protocol: 'https' as const, hostname: '**' }]),
     ],
   },
 };
