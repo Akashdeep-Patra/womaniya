@@ -56,10 +56,9 @@ const nextConfig: NextConfig = {
     },
   ],
   images: {
-    // Local public/ media is served directly (see lib/image-loader.ts) so it keeps
-    // the immutable cache headers set above; remote media still gets optimized.
-    loader: 'custom',
-    loaderFile: './lib/image-loader.ts',
+    // Keep the built-in loader/optimizer: `images.loader: 'custom'` makes Next
+    // answer every /_next/image request with a 404 (next-server.js), which
+    // breaks all remote media.
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
