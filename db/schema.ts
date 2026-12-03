@@ -383,6 +383,7 @@ export const admins = pgTable('admins', {
   id:                 serial('id').primaryKey(),
   email:              text('email').unique().notNull(),
   password_hash:      text('password_hash').notNull(),
+  is_root:            boolean('is_root').default(false).notNull(),
   reset_token:        text('reset_token'),
   reset_token_expiry: timestamp('reset_token_expiry'),
   created_at:         timestamp('created_at').defaultNow(),

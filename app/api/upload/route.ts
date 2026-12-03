@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { recordMediaAsset } from '@/actions/media';
 import { ratelimit } from '@/lib/ratelimit';
 import { logger } from '@/lib/logger';
+import { getBlobToken } from '@/lib/blob-token';
 
 export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
@@ -21,6 +22,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const jsonResponse = await handleUpload({
       body,
       request,
+      token: getBlobToken(),
       onBeforeGenerateToken: async (
         pathname: string,
         /* clientPayload */

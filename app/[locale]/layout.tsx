@@ -13,7 +13,6 @@ import { getSetting } from '@/actions/settings';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { VercelToolbar } from '@vercel/toolbar/next';
-import { WebVitalsReporter } from '@/components/providers/WebVitalsReporter';
 import { ClientOverlays } from '@/components/layout/ClientOverlays';
 
 import '@/app/globals.css';
@@ -125,8 +124,8 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <head>
         {/* Preconnect to Vercel Blob storage so hero/product images load faster */}
-        <link rel="preconnect" href="https://6s8tebgl9cnxoeev.public.blob.vercel-storage.com" />
-        <link rel="dns-prefetch" href="https://6s8tebgl9cnxoeev.public.blob.vercel-storage.com" />
+        <link rel="preconnect" href="https://ks6ynh8adgqpongc.public.blob.vercel-storage.com" />
+        <link rel="dns-prefetch" href="https://ks6ynh8adgqpongc.public.blob.vercel-storage.com" />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         {/* Max-width shell — caps the UI on ultra-wide displays */}
@@ -138,7 +137,6 @@ export default async function LocaleLayout({ children, params }: Props) {
           <Providers locale={locale} messages={messages} waNumber={waNumber}>
             {children}
           </Providers>
-          <WebVitalsReporter />
           <Analytics />
           <SpeedInsights />
           {process.env.NODE_ENV === 'development' && <VercelToolbar />}

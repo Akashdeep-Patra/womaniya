@@ -7,31 +7,43 @@ import { VISIBLE_LIFECYCLE_STATUSES } from '@/db/enums';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://womaniyakolkata.in';
 
+type SitemapRow = { slug: string; updated_at: Date | null; page_type?: string | null };
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const allProducts = await db.query.products.findMany({
-    where: eq(products.status, 'published'),
-    columns: { slug: true, updated_at: true },
-  });
+  // A missing or unreachable DB must not fail the whole build/deploy: fall back
+  // to the static routes so the sitemap is degraded, not broken.
+  let allProducts: SitemapRow[] = [];
+  let allCategories: SitemapRow[] = [];
+  let allCollections: SitemapRow[] = [];
+  let allCampaigns: SitemapRow[] = [];
+  let allPages: SitemapRow[] = [];
 
-  const allCategories = await db.query.categories.findMany({
-    where: eq(categories.status, 'published'),
-    columns: { slug: true, updated_at: true },
-  });
-
-  const allCollections = await db.query.collections.findMany({
-    where: or(...VISIBLE_LIFECYCLE_STATUSES.map((s) => eq(collections.status, s))),
-    columns: { slug: true, updated_at: true },
-  });
-
-  const allCampaigns = await db.query.campaigns.findMany({
-    where: or(...VISIBLE_LIFECYCLE_STATUSES.map((s) => eq(campaigns.status, s))),
-    columns: { slug: true, updated_at: true },
-  });
-
-  const allPages = await db.query.pages.findMany({
-    where: eq(pages.status, 'published'),
-    columns: { slug: true, updated_at: true, page_type: true },
-  });
+  try {
+    [allProducts, allCategories, allCollections, allCampaigns, allPages] = await Promise.all([
+      db.query.products.findMany({
+        where: eq(products.status, 'published'),
+        columns: { slug: true, updated_at: true },
+      }),
+      db.query.categories.findMany({
+        where: eq(categories.status, 'published'),
+        columns: { slug: true, updated_at: true },
+      }),
+      db.query.collections.findMany({
+        where: or(...VISIBLE_LIFECYCLE_STATUSES.map((s) => eq(collections.status, s))),
+        columns: { slug: true, updated_at: true },
+      }),
+      db.query.campaigns.findMany({
+        where: or(...VISIBLE_LIFECYCLE_STATUSES.map((s) => eq(campaigns.status, s))),
+        columns: { slug: true, updated_at: true },
+      }),
+      db.query.pages.findMany({
+        where: eq(pages.status, 'published'),
+        columns: { slug: true, updated_at: true, page_type: true },
+      }),
+    ]);
+  } catch (error) {
+    console.error('[sitemap] falling back to static routes:', error);
+  }
 
   const sitemapEntries: MetadataRoute.Sitemap = [];
 

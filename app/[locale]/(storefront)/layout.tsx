@@ -6,12 +6,13 @@ import { getPublishedCategories } from '@/actions/categories';
 import { getSetting } from '@/actions/settings';
 import { getAllPages } from '@/actions/pages';
 import { getAllCampaigns } from '@/actions/campaigns';
-import { getLocale } from 'next-intl/server';
 
 export default async function StorefrontLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
   let categories: any[] = [];
   let staticPages: any[] = [];
@@ -39,7 +40,7 @@ export default async function StorefrontLayout({
     // DB not yet connected in dev
   }
   
-  const locale = await getLocale();
+  const { locale } = await params;
   const isBn = locale === 'bn';
 
   return (

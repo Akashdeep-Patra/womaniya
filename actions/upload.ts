@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { put } from '@vercel/blob';
 import { recordMediaAsset } from '@/actions/media';
 import { logger } from '@/lib/logger';
+import { getBlobToken } from '@/lib/blob-token';
 
 export async function uploadImageToBlob(formData: FormData, pathPrefix = 'products'): Promise<string> {
   const session = await auth();
@@ -24,6 +25,7 @@ export async function uploadImageToBlob(formData: FormData, pathPrefix = 'produc
   const { url } = await put(filename, file, {
     access: 'public',
     contentType: file.type || 'image/jpeg',
+    token: getBlobToken(),
   });
 
   try {

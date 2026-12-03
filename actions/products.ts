@@ -344,18 +344,34 @@ export async function getProductById(id: number) {
   });
 }
 
+// Cached like the other product reads (60 s TTL); updateTag('products') in
+// revalidateAll() still invalidates instantly on any admin edit.
+const _getProductBySlug = unstable_cache(
+  async (slug: string) =>
+    db.query.products.findFirst({
+      where: (p, { eq }) => eq(p.slug, slug),
+    }),
+  ['product-by-slug'],
+  { revalidate: 60, tags: ['products'] },
+);
+
 export async function getProductBySlug(slug: string) {
   const parsed = z.string().min(1).safeParse(slug);
   if (!parsed.success) return null;
 
-  return db.query.products.findFirst({
-    where: (p, { eq }) => eq(p.slug, parsed.data),
-  });
+  return _getProductBySlug(parsed.data);
 }
 
+const _getProductImages = unstable_cache(
+  async (productId: number) =>
+    db.query.productImages.findMany({
+      where: (pi, { eq }) => eq(pi.product_id, productId),
+      orderBy: (pi, { asc }) => [asc(pi.sort_order)],
+    }),
+  ['product-images'],
+  { revalidate: 60, tags: ['products'] },
+);
+
 export async function getProductImages(productId: number) {
-  return db.query.productImages.findMany({
-    where: (pi, { eq }) => eq(pi.product_id, productId),
-    orderBy: (pi, { asc }) => [asc(pi.sort_order)],
-  });
+  return _getProductImages(productId);
 }

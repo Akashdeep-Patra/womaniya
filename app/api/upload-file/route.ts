@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { recordMediaAsset } from '@/actions/media';
 import { ratelimit } from '@/lib/ratelimit';
 import { logger } from '@/lib/logger';
+import { getBlobToken } from '@/lib/blob-token';
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
@@ -48,6 +49,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const blob = await put(safePath, file, {
       access: 'public',
       contentType: file.type || 'image/webp',
+      token: getBlobToken(),
     });
 
     if (!skipRecord) {
