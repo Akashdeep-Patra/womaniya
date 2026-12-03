@@ -22,8 +22,19 @@ export async function requestPasswordReset(formData: FormData) {
     throw new Error('Email is required');
   }
 
-  // 1. Check if admin exists in DB
-  const dbAdmins = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+  // 1. Check if admin exists in DB (select explicit columns: `is_root` is
+  // not present on every environment's admins table)
+  const dbAdmins = await db
+    .select({
+      id:                 admins.id,
+      email:              admins.email,
+      password_hash:      admins.password_hash,
+      reset_token:        admins.reset_token,
+      reset_token_expiry: admins.reset_token_expiry,
+    })
+    .from(admins)
+    .where(eq(admins.email, email))
+    .limit(1);
   const adminUser = dbAdmins[0];
 
   // We don't want to leak whether an email exists or not, but since it's an internal admin tool, it's okay to throw if not found, or just return silently.
@@ -90,7 +101,17 @@ export async function resetPassword(formData: FormData) {
   }
 
   // 1. Verify token
-  const dbAdmins = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+  const dbAdmins = await db
+    .select({
+      id:                 admins.id,
+      email:              admins.email,
+      password_hash:      admins.password_hash,
+      reset_token:        admins.reset_token,
+      reset_token_expiry: admins.reset_token_expiry,
+    })
+    .from(admins)
+    .where(eq(admins.email, email))
+    .limit(1);
   const adminUser = dbAdmins[0];
 
   if (!adminUser || adminUser.reset_token !== token) {
