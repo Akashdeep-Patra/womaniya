@@ -557,6 +557,11 @@ export function SearchPalette({ isOpen, onOpenChange, locale }: SearchPalettePro
             'max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[85vh] max-sm:rounded-t-2xl max-sm:pb-[env(safe-area-inset-bottom)]'
           )}
         >
+          {/* Accessible dialog title (Radix DialogContent requires DialogTitle) */}
+          <DialogPrimitive.Title className="sr-only">
+            Search Womaniya
+          </DialogPrimitive.Title>
+
           {/* Drag handle (mobile only) */}
           <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden">
             <div className="h-1 w-10 rounded-full bg-border" />

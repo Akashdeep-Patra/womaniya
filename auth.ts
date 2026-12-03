@@ -7,7 +7,6 @@ import bcrypt from 'bcryptjs';
 import { ratelimit } from '@/lib/ratelimit';
 import { headers } from 'next/headers';
 
-
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
@@ -28,6 +27,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email as string;
         const password = credentials.password as string;
 
+        // Only DB-backed admins can sign in. No env-password fallback.
+        const dbAdmins = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
+        const adminUser = dbAdmins[0];
+
+        if (!adminUser) {
+          return null;
+        }
+
+        const isValid = await bcrypt.compare(password, adminUser.password_hash);
+        if (!isValid) {
+          return null;
+        }
+
+        return {
+          id:    adminUser.id.toString(),
+          email: adminUser.email,
+          name:  'Womaniya Admin',
+        };
       },
     }),
   ],

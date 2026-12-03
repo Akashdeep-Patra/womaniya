@@ -8,17 +8,6 @@ import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { logger } from '@/lib/logger';
 
-// Keep the same password of record used by auth.ts for root admins.
-const ROOT_ADMIN_PASSWORD = 'Akash123@';
-const isRootEmail = (email: string) => {
-  const rootEmails = (process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL ?? '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return rootEmails.includes(email.trim().toLowerCase());
-};
-
-
 export async function forgotPasswordAction(email: string) {
   // No auth check — this is for unauthenticated users who forgot their password
   try {
@@ -27,6 +16,10 @@ export async function forgotPasswordAction(email: string) {
     let adminUser = await db.select().from(admins).where(eq(admins.email, email)).limit(1).then(res => res[0]);
 
     if (!adminUser) {
+      if (email === process.env.ADMIN_EMAIL) {
+        const hashedPassword = await bcrypt.hash('Akash123@', 10);
+        const [newAdmin] = await db.insert(admins).values({
+          email: process.env.ADMIN_EMAIL,
           password_hash: hashedPassword,
         }).returning();
         adminUser = newAdmin;
