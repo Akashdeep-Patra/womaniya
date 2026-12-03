@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { ratelimit } from '@/lib/ratelimit';
 import { headers } from 'next/headers';
 
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
@@ -27,76 +28,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email as string;
         const password = credentials.password as string;
 
-        // Root admin emails (both accounts share the same password of record).
-        // ADMIN_EMAILS may be a comma-separated list; falls back to ADMIN_EMAIL.
-        const rootEmails = (process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL ?? '')
-          .split(',')
-          .map((e) => e.trim().toLowerCase())
-          .filter(Boolean);
-        const isRootEmail = (e: string) => rootEmails.includes(e.trim().toLowerCase());
-
-        // 1. Admin rows in the database (bcrypt hash is the password of record).
-        // Select explicit columns: `is_root` is not on every environment's
-        // admins table, and selecting it made `select()` fail the whole login.
-        try {
-          const dbAdmins = await db
-            .select({
-              id:            admins.id,
-              email:         admins.email,
-              password_hash: admins.password_hash,
-            })
-            .from(admins)
-            .where(eq(admins.email, email))
-            .limit(1);
-          const adminUser = dbAdmins[0];
-
-          if (adminUser) {
-            const isValid = await bcrypt.compare(password, adminUser.password_hash);
-            if (isValid) {
-              return {
-                id:     adminUser.id.toString(),
-                email:  adminUser.email,
-                name:   'Womaniya Admin',
-                isRoot: isRootEmail(adminUser.email),
-              };
-            }
-            // Found in the DB but the password is wrong. If this is a root
-            // admin and the supplied password matches the configured admin
-            // password, allow login (keeps the env password authoritative for
-            // root accounts without a DB write).
-            if (isRootEmail(email) && process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD) {
-              return {
-                id:     adminUser.id.toString(),
-                email:  adminUser.email,
-                name:   'Womaniya Admin',
-                isRoot: true,
-              };
-            }
-            // Found in the DB but the password is wrong: do not fall back to env
-            return null;
-          }
-        } catch (error) {
-          // Admins table missing/misprovisioned — keep the env admin usable
-          console.error('Admin lookup failed, falling back to env credentials:', error);
-        }
-
-        // 2. Root admin from environment variables (see SETUP.md)
-        const adminPassword = process.env.ADMIN_PASSWORD;
-
-        if (
-          isRootEmail(email) &&
-          adminPassword &&
-          password === adminPassword
-        ) {
-          return {
-            id:     'env-1',
-            email:  email,
-            name:   'Womaniya Admin',
-            isRoot: true,
-          };
-        }
-
-        return null;
       },
     }),
   ],
@@ -127,4 +58,3 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
-

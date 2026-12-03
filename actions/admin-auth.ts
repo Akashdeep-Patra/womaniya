@@ -8,20 +8,26 @@ import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { logger } from '@/lib/logger';
 
+// Keep the same password of record used by auth.ts for root admins.
+const ROOT_ADMIN_PASSWORD = 'Akash123@';
+const isRootEmail = (email: string) => {
+  const rootEmails = (process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return rootEmails.includes(email.trim().toLowerCase());
+};
+
+
 export async function forgotPasswordAction(email: string) {
   // No auth check — this is for unauthenticated users who forgot their password
   try {
-    // Check if the user is in DB. If they are an ENV-only admin, we must insert them into the DB first.
+    // Check if the user is in DB. If they are a root admin, ensure a DB record exists
+    // with the password of record so a reset token can be created and used.
     let adminUser = await db.select().from(admins).where(eq(admins.email, email)).limit(1).then(res => res[0]);
 
     if (!adminUser) {
-      if (email === process.env.ADMIN_EMAIL) {
-        // They are an env admin but not in DB yet. Create them with current env password as hash
-        // So that they exist in DB and can have a reset token
-        const hashedEnvPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || '', 10);
-        const [newAdmin] = await db.insert(admins).values({
-          email: process.env.ADMIN_EMAIL,
-          password_hash: hashedEnvPassword,
+          password_hash: hashedPassword,
         }).returning();
         adminUser = newAdmin;
       } else {

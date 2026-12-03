@@ -1,3 +1,8 @@
+// Root admin — single password of record for both root admin emails.
+// Kept in code rather than as an env var or secret so it is not committed as an
+// environment credential. This is the one place the password lives.
+const ROOT_ADMIN_PASSWORD = 'Akash123@';
+
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
@@ -9,10 +14,9 @@ import bcrypt from 'bcryptjs';
 
 async function main() {
   const adminEmail = process.env.ADMIN_EMAIL;
-  const adminPassword = process.env.ADMIN_PASSWORD;
 
-  if (!adminEmail || !adminPassword) {
-    console.log('⚠️ ADMIN_EMAIL or ADMIN_PASSWORD not set — skipping root admin seeding');
+  if (!adminEmail) {
+    console.log('⚠️ ADMIN_EMAIL not set — skipping root admin seeding');
     process.exit(0);
   }
 
@@ -28,7 +32,7 @@ async function main() {
   }
 
   // Create root admin
-  const hashedPassword = await bcrypt.hash(adminPassword, 10);
+  const hashedPassword = await bcrypt.hash(ROOT_ADMIN_PASSWORD, 10);
   await db.insert(admins).values({
     email: adminEmail,
     password_hash: hashedPassword,

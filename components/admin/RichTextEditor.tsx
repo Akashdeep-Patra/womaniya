@@ -88,7 +88,7 @@ export function RichTextEditor({ value, onChange, placeholder = 'Write your cont
       // Tiptap v3: the old boolean `emitUpdate` arg became a SetContentOptions object
       editor.commands.setContent(value || '', { emitUpdate: false });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const e = editor;
