@@ -14,7 +14,9 @@ export const proxy = auth((req) => intlProxy(req));
 
 export const config = {
   matcher: [
-    // Match everything except API routes, static files, and Next.js internals
-    '/((?!api|_next|_vercel|.*\\..*).*)',
+    // Match everything except API routes, static files, Next.js internals, and
+    // the root OG/Twitter image routes (locale-prefixing them turns
+    // /opengraph-image into /en/opengraph-image, which does not exist).
+    '/((?!api|_next|_vercel|opengraph-image|twitter-image|.*\\..*).*)',
   ],
 };

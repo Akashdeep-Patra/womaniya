@@ -77,21 +77,15 @@ export const metadata: Metadata = {
     description: 'Authentic handwoven heritage — direct from artisans. Discover timeless handloom crafts, shipped from Kolkata.',
     url: '/',
     locale: 'en_IN',
-    images: [
-      {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Womaniya — Authentic Handloom Heritage',
-      },
-    ],
+    // OG/Twitter images come from the opengraph-image.tsx / twitter-image.tsx
+    // file conventions in this same route segment (inherited by every page
+    // that does not define its own, e.g. index and index-level pages).
   },
   twitter: {
     card: 'summary_large_image',
     site: '@womaniya2019',
     title: 'Womaniya',
     description: 'Authentic handwoven heritage — direct from artisans. Discover timeless handloom crafts, shipped from Kolkata.',
-    images: ['/twitter-image'],
   },
   category: 'fashion',
 };
