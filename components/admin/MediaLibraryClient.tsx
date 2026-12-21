@@ -7,9 +7,7 @@ import { Trash2, Copy, X, Link2, ImageIcon, Zap, Loader2, CheckCircle2, AlertTri
 import { notify } from '@/lib/notify';
 import { deleteMedia, updateMediaMetadata } from '@/actions/media';
 import { optimizeBlobToWebp } from '@/actions/blob-optimize';
-
-// Keep in sync with OPTIMIZED_MAX_BYTES in lib/webp.ts (server-only module).
-const OPTIMIZED_MAX_BYTES = 500 * 1024;
+import { OPTIMIZED_MAX_BYTES } from '@/lib/image-constants';
 import { BengalButton } from '@/components/bengal';
 import type { MediaAsset } from '@/db/schema';
 import type { MediaUsage } from '@/actions/media';

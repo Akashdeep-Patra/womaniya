@@ -5,7 +5,7 @@ import { recordMediaAsset } from '@/actions/media';
 import { ratelimit } from '@/lib/ratelimit';
 import { logger } from '@/lib/logger';
 import { getBlobToken } from '@/lib/blob-token';
-import { toWebp } from '@/lib/webp';
+import { MAX_IMAGE_UPLOAD_BYTES, prepareUploadImage } from '@/lib/webp';
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    const MAX_SIZE = 4 * 1024 * 1024; // 4 MB
+    const MAX_SIZE = MAX_IMAGE_UPLOAD_BYTES;
     if (file.size > MAX_SIZE) {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
@@ -49,26 +49,20 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     // Convert raster images to real WebP on the server. Browsers that cannot
     // encode WebP (for example Safari) would otherwise upload PNG bytes named
-    // ".webp". SVG and GIF are stored unchanged.
-    const isPassThrough = file.type === 'image/svg+xml' || file.type === 'image/gif';
-    let body: Buffer | File = file;
-    let contentType = file.type || 'application/octet-stream';
-    let finalPath = safePath;
-    let finalSize = file.size;
-
-    if (!isPassThrough) {
-      try {
-        body = await toWebp(Buffer.from(await file.arrayBuffer()));
-      } catch (e) {
-        logger.warn('Image conversion failed', { error: e });
-        return NextResponse.json({ error: 'Invalid or unsupported image file.' }, { status: 400 });
-      }
-      contentType = 'image/webp';
-      finalSize = body.length;
-      finalPath = safePath.replace(/\.[^./]+$/, '') + '.webp';
+    // ".webp". The real format comes from the file bytes, not the client MIME
+    // type or file name. SVG and GIF pass through; small real WebP stays as-is.
+    let prepared;
+    try {
+      prepared = await prepareUploadImage(Buffer.from(await file.arrayBuffer()));
+    } catch (e) {
+      logger.warn('Image conversion failed', { error: e });
+      return NextResponse.json({ error: 'Invalid or unsupported image file.' }, { status: 400 });
     }
+    const contentType = prepared.contentType;
+    const finalSize = prepared.buffer.length;
+    const finalPath = safePath.replace(/\.[^./]+$/, '') + '.' + prepared.extension;
 
-    const blob = await put(finalPath, body, {
+    const blob = await put(finalPath, prepared.buffer, {
       access: 'public',
       contentType,
       token: getBlobToken(),

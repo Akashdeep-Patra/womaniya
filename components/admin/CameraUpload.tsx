@@ -33,13 +33,14 @@ interface UploadingFile {
 }
 
 const MAX_UPLOAD_MB = 4;
+// The server re-encodes everything to WebP (max 2000px, quality 80), so keep
+// the client step light and drop EXIF metadata (also removes GPS location).
 const COMPRESSION_OPTIONS = {
   maxSizeMB: 2,
-  maxWidthOrHeight: 2400,
+  maxWidthOrHeight: 2000,
   useWebWorker: true,
-  initialQuality: 0.85,
+  initialQuality: 0.82,
   fileType: 'image/webp' as const,
-  preserveExif: true,
 };
 
 function uploadViaXhr(
@@ -94,17 +95,27 @@ async function compressAndUpload(
 ): Promise<{ url: string }> {
   onProgress?.(5);
 
-  // Phase 1: Compress and convert to WebP (5→80%)
-  const processedFile = await imageCompression(file, {
-    ...COMPRESSION_OPTIONS,
-    onProgress: (pct: number) => {
-      onProgress?.(Math.round(5 + pct * 0.75));
-    },
-  });
+  // Phase 1: Compress in the browser (optional). If the browser cannot decode
+  // or encode the file (for example HEIC in Chrome), send the original file;
+  // the server converts it to WebP with sharp.
+  let processedFile: File = file;
+  try {
+    const compressed = await imageCompression(file, {
+      ...COMPRESSION_OPTIONS,
+      onProgress: (pct: number) => {
+        onProgress?.(Math.round(5 + pct * 0.75));
+      },
+    });
+    if (compressed.size < file.size) {
+      processedFile = compressed;
+    }
+  } catch {
+    processedFile = file;
+  }
 
   onProgress?.(80);
 
-  // Guard: reject if compressed file still exceeds Vercel's body limit
+  // Guard: reject if the file still exceeds the server body limit
   const compressedMB = processedFile.size / (1024 * 1024);
   if (compressedMB > MAX_UPLOAD_MB) {
     throw new Error(
@@ -117,7 +128,7 @@ async function compressAndUpload(
   const blobPath = `${pathPrefix}/${Date.now()}-${baseName || 'upload'}.webp`;
 
   const result = await uploadViaXhr(
-    new File([processedFile], `${baseName || 'upload'}.webp`, { type: 'image/webp' }),
+    processedFile,
     blobPath,
     (uploadPct) => {
       onProgress?.(Math.round(80 + uploadPct * 0.2));

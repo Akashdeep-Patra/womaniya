@@ -16,6 +16,7 @@
     "perf": "pnpm build && pnpm dlx @lhci/cli autorun",
     "perf:collect": "pnpm build && pnpm dlx @lhci/cli collect",
     "analyze": "ANALYZE=true pnpm build",
+    "test:images": "tsx scripts/test-image-optimization.ts",
     "test:og": "bun run scripts/test-og.ts",
     "test:og:ci": "OG_BASE_URL=$OG_BASE_URL bun run scripts/test-og.ts"
   },

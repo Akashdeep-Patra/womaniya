@@ -5,9 +5,9 @@ import { del, head, put } from '@vercel/blob';
 import { getBlobToken } from '@/lib/blob-token';
 import { db } from '@/lib/db';
 import { products, productImages, categories, collections, banners, pages, testimonials, mediaAssets } from '@/db/schema';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
-import { isWebpBytes, OPTIMIZED_MAX_BYTES, toWebp } from '@/lib/webp';
+import { isAllowedBlobUrl, isOptimizedImage, isWebpBytes, toWebp } from '@/lib/webp';
 
 /**
  * Returns all unique blob URLs referenced anywhere in the DB,
@@ -95,118 +95,101 @@ export async function swapBlobUrl(
 ): Promise<{ updated: number }> {
   const session = await auth();
   if (!session) throw new Error('Unauthorized');
+  if (!isAllowedBlobUrl(oldUrl) || !isAllowedBlobUrl(newUrl)) {
+    throw new Error('Invalid blob URL');
+  }
+  if (oldUrl === newUrl) return { updated: 0 };
 
   // SAFETY: Verify the new blob actually exists before changing any DB records
   try {
-          await head(newUrl, { token: getBlobToken() });
+    await head(newUrl, { token: getBlobToken() });
   } catch {
     throw new Error(`New blob not found at ${newUrl} — aborting swap to protect existing references`);
   }
 
+  const like = '%' + oldUrl + '%';
   let updated = 0;
 
-  // Wrap all DB updates — if any fail, we stop but old blob is untouched
+  // One atomic statement. Each table is updated by exactly one CTE, so no row
+  // is written twice (two updates on the same row would drop one change).
+  // Every column that can hold an image URL is covered.
   try {
-    // Products — image_url
-    const r1 = await db.update(products).set({ image_url: newUrl }).where(eq(products.image_url, oldUrl));
-    updated += r1.rowCount ?? 0;
-
-    // Product Images — image_url
-    const r2 = await db.update(productImages).set({ image_url: newUrl }).where(eq(productImages.image_url, oldUrl));
-    updated += r2.rowCount ?? 0;
-
-    // Categories — hero_image_url
-    const r3 = await db.update(categories).set({ hero_image_url: newUrl }).where(eq(categories.hero_image_url, oldUrl));
-    updated += r3.rowCount ?? 0;
-
-    // Categories — carousel_images (jsonb array replace)
-    await db.execute(sql`
-      UPDATE categories
-      SET carousel_images = (
-        SELECT jsonb_agg(
-          CASE WHEN elem::text = ${JSON.stringify(oldUrl)} THEN ${JSON.stringify(newUrl)}::jsonb ELSE elem END
+    const result = (await db.execute(sql`
+      WITH
+        u_products AS (
+          UPDATE products SET image_url = ${newUrl} WHERE image_url = ${oldUrl} RETURNING 1
+        ),
+        u_product_images AS (
+          UPDATE product_images SET image_url = ${newUrl} WHERE image_url = ${oldUrl} RETURNING 1
+        ),
+        u_categories AS (
+          UPDATE categories SET
+            hero_image_url = CASE WHEN hero_image_url = ${oldUrl} THEN ${newUrl} ELSE hero_image_url END,
+            carousel_images = CASE WHEN carousel_images::text LIKE ${like}
+              THEN replace(carousel_images::text, ${oldUrl}, ${newUrl})::jsonb ELSE carousel_images END
+          WHERE hero_image_url = ${oldUrl} OR carousel_images::text LIKE ${like}
+          RETURNING 1
+        ),
+        u_collections AS (
+          UPDATE collections SET
+            hero_image_url = CASE WHEN hero_image_url = ${oldUrl} THEN ${newUrl} ELSE hero_image_url END,
+            carousel_images = CASE WHEN carousel_images::text LIKE ${like}
+              THEN replace(carousel_images::text, ${oldUrl}, ${newUrl})::jsonb ELSE carousel_images END
+          WHERE hero_image_url = ${oldUrl} OR carousel_images::text LIKE ${like}
+          RETURNING 1
+        ),
+        u_banners AS (
+          UPDATE banners SET
+            image_url = CASE WHEN image_url = ${oldUrl} THEN ${newUrl} ELSE image_url END,
+            image_url_mobile = CASE WHEN image_url_mobile = ${oldUrl} THEN ${newUrl} ELSE image_url_mobile END,
+            images = CASE WHEN images::text LIKE ${like}
+              THEN replace(images::text, ${oldUrl}, ${newUrl})::jsonb ELSE images END
+          WHERE image_url = ${oldUrl} OR image_url_mobile = ${oldUrl} OR images::text LIKE ${like}
+          RETURNING 1
+        ),
+        u_pages AS (
+          UPDATE pages SET
+            hero_image_url = CASE WHEN hero_image_url = ${oldUrl} THEN ${newUrl} ELSE hero_image_url END,
+            images = CASE WHEN images::text LIKE ${like}
+              THEN replace(images::text, ${oldUrl}, ${newUrl})::jsonb ELSE images END
+          WHERE hero_image_url = ${oldUrl} OR images::text LIKE ${like}
+          RETURNING 1
+        ),
+        u_testimonials AS (
+          UPDATE testimonials SET author_image_url = ${newUrl} WHERE author_image_url = ${oldUrl} RETURNING 1
+        ),
+        u_page_sections AS (
+          UPDATE page_sections
+          SET content_json = replace(content_json::text, ${oldUrl}, ${newUrl})::jsonb
+          WHERE content_json::text LIKE ${like}
+          RETURNING 1
+        ),
+        u_media_assets AS (
+          UPDATE media_assets SET
+            url = ${newUrl},
+            mime_type = 'image/webp',
+            filename = COALESCE(${newFilename ?? null}::text, filename),
+            size_bytes = COALESCE(${newSizeBytes ?? null}::integer, size_bytes)
+          WHERE url = ${oldUrl} RETURNING 1
         )
-        FROM jsonb_array_elements(carousel_images) elem
-      )
-      WHERE carousel_images::text LIKE ${'%' + oldUrl + '%'}
-    `);
-
-    // Collections — hero_image_url
-    const r5 = await db.update(collections).set({ hero_image_url: newUrl }).where(eq(collections.hero_image_url, oldUrl));
-    updated += r5.rowCount ?? 0;
-
-    // Collections — carousel_images
-    await db.execute(sql`
-      UPDATE collections
-      SET carousel_images = (
-        SELECT jsonb_agg(
-          CASE WHEN elem::text = ${JSON.stringify(oldUrl)} THEN ${JSON.stringify(newUrl)}::jsonb ELSE elem END
-        )
-        FROM jsonb_array_elements(carousel_images) elem
-      )
-      WHERE carousel_images::text LIKE ${'%' + oldUrl + '%'}
-    `);
-
-    // Banners — image_url, image_url_mobile
-    const r7 = await db.update(banners).set({ image_url: newUrl }).where(eq(banners.image_url, oldUrl));
-    updated += r7.rowCount ?? 0;
-    const r8 = await db.update(banners).set({ image_url_mobile: newUrl }).where(eq(banners.image_url_mobile, oldUrl));
-    updated += r8.rowCount ?? 0;
-
-    // Banners — images[]
-    await db.execute(sql`
-      UPDATE banners
-      SET images = (
-        SELECT jsonb_agg(
-          CASE WHEN elem::text = ${JSON.stringify(oldUrl)} THEN ${JSON.stringify(newUrl)}::jsonb ELSE elem END
-        )
-        FROM jsonb_array_elements(images) elem
-      )
-      WHERE images::text LIKE ${'%' + oldUrl + '%'}
-    `);
-
-    // Pages — hero_image_url
-    const r10 = await db.update(pages).set({ hero_image_url: newUrl }).where(eq(pages.hero_image_url, oldUrl));
-    updated += r10.rowCount ?? 0;
-
-    // Pages — images[]
-    await db.execute(sql`
-      UPDATE pages
-      SET images = (
-        SELECT jsonb_agg(
-          CASE WHEN elem::text = ${JSON.stringify(oldUrl)} THEN ${JSON.stringify(newUrl)}::jsonb ELSE elem END
-        )
-        FROM jsonb_array_elements(images) elem
-      )
-      WHERE images::text LIKE ${'%' + oldUrl + '%'}
-    `);
-
-    // Testimonials — author_image_url
-    const r12 = await db.update(testimonials).set({ author_image_url: newUrl }).where(eq(testimonials.author_image_url, oldUrl));
-    updated += r12.rowCount ?? 0;
-
-    // Page Sections — content_json (block content that can embed image URLs)
-    await db.execute(sql`
-      UPDATE page_sections
-      SET content_json = replace(content_json::text, ${oldUrl}, ${newUrl})::jsonb
-      WHERE content_json::text LIKE ${'%' + oldUrl + '%'}
-    `);
-
-    // Media Assets — url, mime_type, filename, size_bytes
-    const mediaUpdate: Record<string, unknown> = { url: newUrl, mime_type: 'image/webp' };
-    if (newFilename) mediaUpdate.filename = newFilename;
-    if (newSizeBytes != null) mediaUpdate.size_bytes = newSizeBytes;
-    const r13 = await db.update(mediaAssets).set(mediaUpdate).where(eq(mediaAssets.url, oldUrl));
-    updated += r13.rowCount ?? 0;
-
+      SELECT
+        (SELECT count(*) FROM u_products) +
+        (SELECT count(*) FROM u_product_images) +
+        (SELECT count(*) FROM u_categories) +
+        (SELECT count(*) FROM u_collections) +
+        (SELECT count(*) FROM u_banners) +
+        (SELECT count(*) FROM u_pages) +
+        (SELECT count(*) FROM u_testimonials) +
+        (SELECT count(*) FROM u_page_sections) +
+        (SELECT count(*) FROM u_media_assets) AS updated
+    `)) as unknown as { rows?: { updated?: string | number }[] };
+    updated = Number(result.rows?.[0]?.updated ?? 0);
   } catch (dbError) {
     logger.error('Blob swap DB update failed — old blob preserved', { oldUrl: oldUrl.slice(-40), newUrl: newUrl.slice(-40), error: dbError });
     throw new Error('Failed to update database references — original images are safe');
   }
 
-  // SAFETY: Only delete old blob AFTER all DB updates succeeded
-  // Even if this fails, the new URL is already in the DB — the old blob just becomes an orphan
-  // (the cleanup cron will eventually remove it)
+  // SAFETY: Only delete the old blob AFTER the DB update succeeded.
   try {
     await del(oldUrl, { token: getBlobToken() });
   } catch (e) {
@@ -231,20 +214,24 @@ export async function optimizeBlobToWebp(oldUrl: string): Promise<{
 }> {
   const session = await auth();
   if (!session) throw new Error('Unauthorized');
+  if (!isAllowedBlobUrl(oldUrl)) throw new Error('Invalid blob URL');
 
-  const response = await fetch(oldUrl);
+  const response = await fetch(oldUrl, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!response.ok) throw new Error('Could not download image');
 
   const original = Buffer.from(await response.arrayBuffer());
   const originalSize = original.length;
-  const actualWebp = isWebpBytes(original);
+  if (originalSize === 0) throw new Error('Empty image file');
 
-  if (actualWebp && originalSize <= OPTIMIZED_MAX_BYTES) {
+  if (await isOptimizedImage(original)) {
     return { url: oldUrl, sizeBytes: originalSize, savedBytes: 0, skipped: true };
   }
 
   const converted = await toWebp(original);
-  if (actualWebp && converted.length >= originalSize) {
+  if (isWebpBytes(original) && converted.length >= originalSize) {
     return { url: oldUrl, sizeBytes: originalSize, savedBytes: 0, skipped: true };
   }
 
@@ -259,7 +246,7 @@ export async function optimizeBlobToWebp(oldUrl: string): Promise<{
     addRandomSuffix: false,
   });
 
-  await swapBlobUrl(oldUrl, newBlob.url, converted.length, blobPath);
+  await swapBlobUrl(oldUrl, newBlob.url, converted.length, newBlob.pathname);
 
   return {
     url: newBlob.url,
