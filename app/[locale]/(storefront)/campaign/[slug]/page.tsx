@@ -1,7 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { WhatsAppContextSetter } from '@/lib/whatsapp-context';
 import { MarkdownContent } from '@/components/ui/MarkdownContent';
 import type { Metadata } from 'next';

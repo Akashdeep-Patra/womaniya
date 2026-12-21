@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { Trash2, Edit, FileText } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import { deletePage } from '@/actions/pages';

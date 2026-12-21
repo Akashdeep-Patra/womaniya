@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { useState, useTransition } from 'react';
 import { Trash2, Edit, ImageOff, GripVertical, ArrowUpDown, Check } from 'lucide-react';
 import { Reorder } from 'framer-motion';

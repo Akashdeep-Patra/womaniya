@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { ImagePlus, X, UploadCloud, FolderOpen, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDropzone } from 'react-dropzone';

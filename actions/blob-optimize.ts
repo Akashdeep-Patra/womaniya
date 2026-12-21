@@ -1,12 +1,13 @@
 'use server';
 
 import { auth } from '@/auth';
-import { del, head } from '@vercel/blob';
+import { del, head, put } from '@vercel/blob';
 import { getBlobToken } from '@/lib/blob-token';
 import { db } from '@/lib/db';
 import { products, productImages, categories, collections, banners, pages, testimonials, mediaAssets } from '@/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
+import { isWebpBytes, OPTIMIZED_MAX_BYTES, toWebp } from '@/lib/webp';
 
 /**
  * Returns all unique blob URLs referenced anywhere in the DB,
@@ -184,6 +185,13 @@ export async function swapBlobUrl(
     const r12 = await db.update(testimonials).set({ author_image_url: newUrl }).where(eq(testimonials.author_image_url, oldUrl));
     updated += r12.rowCount ?? 0;
 
+    // Page Sections — content_json (block content that can embed image URLs)
+    await db.execute(sql`
+      UPDATE page_sections
+      SET content_json = replace(content_json::text, ${oldUrl}, ${newUrl})::jsonb
+      WHERE content_json::text LIKE ${'%' + oldUrl + '%'}
+    `);
+
     // Media Assets — url, mime_type, filename, size_bytes
     const mediaUpdate: Record<string, unknown> = { url: newUrl, mime_type: 'image/webp' };
     if (newFilename) mediaUpdate.filename = newFilename;
@@ -208,4 +216,55 @@ export async function swapBlobUrl(
   logger.info('Blob URL swapped successfully', { oldUrl: oldUrl.slice(-40), newUrl: newUrl.slice(-40), updated });
 
   return { updated };
+}
+
+/**
+ * Re-encode a blob to real WebP on the server, store the new file, swap every
+ * DB reference and delete the old blob. Also fixes files that are PNG/JPEG data
+ * with a ".webp" name.
+ */
+export async function optimizeBlobToWebp(oldUrl: string): Promise<{
+  url: string;
+  sizeBytes: number;
+  savedBytes: number;
+  skipped: boolean;
+}> {
+  const session = await auth();
+  if (!session) throw new Error('Unauthorized');
+
+  const response = await fetch(oldUrl);
+  if (!response.ok) throw new Error('Could not download image');
+
+  const original = Buffer.from(await response.arrayBuffer());
+  const originalSize = original.length;
+  const actualWebp = isWebpBytes(original);
+
+  if (actualWebp && originalSize <= OPTIMIZED_MAX_BYTES) {
+    return { url: oldUrl, sizeBytes: originalSize, savedBytes: 0, skipped: true };
+  }
+
+  const converted = await toWebp(original);
+  if (actualWebp && converted.length >= originalSize) {
+    return { url: oldUrl, sizeBytes: originalSize, savedBytes: 0, skipped: true };
+  }
+
+  const oldName = oldUrl.split('/').pop() || 'image.webp';
+  const baseName = oldName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9.-]/g, '_') || 'image';
+  const blobPath = `optimized/${Date.now()}-${baseName}.webp`;
+
+  const newBlob = await put(blobPath, converted, {
+    access: 'public',
+    contentType: 'image/webp',
+    token: getBlobToken(),
+    addRandomSuffix: false,
+  });
+
+  await swapBlobUrl(oldUrl, newBlob.url, converted.length, blobPath);
+
+  return {
+    url: newBlob.url,
+    sizeBytes: converted.length,
+    savedBytes: Math.max(0, originalSize - converted.length),
+    skipped: false,
+  };
 }

@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, X, GripVertical } from 'lucide-react';
 import { Reorder } from 'framer-motion';
 import type { Product } from '@/db/schema';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { COLLECTION_STATUSES, STATUS_LABELS } from '@/db/enums';
 
 const collectionFormSchema = z.object({

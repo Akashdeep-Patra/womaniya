@@ -1,7 +1,7 @@
 import { setRequestLocale }  from 'next-intl/server';
 import { notFound }          from 'next/navigation';
 import { db }                from '@/lib/db';
-import Image                 from 'next/image';
+import Image                 from '@/components/ui/image';
 import Link                  from 'next/link';
 import type { Metadata }     from 'next';
 import { BLUR_PLACEHOLDER }  from '@/lib/blur-placeholder';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { Save, Eye, EyeOff, ImageOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';

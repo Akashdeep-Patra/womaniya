@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { PanelLeftClose, PanelLeft, LogOut } from 'lucide-react';

@@ -60,7 +60,8 @@ const nextConfig: NextConfig = {
   images: {
     // Keep the built-in loader/optimizer: `images.loader: 'custom'` makes Next
     // answer every /_next/image request with a 404 (next-server.js), which
-    // breaks all remote media.
+    // breaks all remote media. components/ui/image.tsx falls back to the direct
+    // source URL when the optimizer fails (e.g. Vercel image quota 402).
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],

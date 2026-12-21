@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useTransition, useCallback, useRef, useEffect, useMemo, memo } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { CameraUpload } from './CameraUpload';
 import { Trash2, Copy, X, Link2, ImageIcon, Zap, Loader2, CheckCircle2, AlertTriangle, Search } from 'lucide-react';
 import { notify } from '@/lib/notify';
 import { deleteMedia, updateMediaMetadata } from '@/actions/media';
-import { swapBlobUrl } from '@/actions/blob-optimize';
-import imageCompression from 'browser-image-compression';
+import { optimizeBlobToWebp } from '@/actions/blob-optimize';
+
+// Keep in sync with OPTIMIZED_MAX_BYTES in lib/webp.ts (server-only module).
+const OPTIMIZED_MAX_BYTES = 500 * 1024;
 import { BengalButton } from '@/components/bengal';
 import type { MediaAsset } from '@/db/schema';
 import type { MediaUsage } from '@/actions/media';
@@ -35,7 +37,11 @@ function formatMime(mime: string | null | undefined, filename?: string | null) {
 function isOptimized(asset: MediaAsset) {
   const mime = asset.mime_type?.toLowerCase() || '';
   const filename = asset.filename?.toLowerCase() || asset.url?.toLowerCase() || '';
-  return mime === 'image/webp' || mime === 'image/avif' || filename.endsWith('.webp') || filename.endsWith('.avif');
+  const webpLike = mime === 'image/webp' || mime === 'image/avif' || filename.endsWith('.webp') || filename.endsWith('.avif');
+  if (!webpLike) return false;
+  // A ".webp" name can hide a large PNG (old Safari uploads). Size shows it.
+  if (asset.size_bytes != null && asset.size_bytes > OPTIMIZED_MAX_BYTES) return false;
+  return true;
 }
 
 function isBlobUrl(url: string) {
@@ -45,58 +51,6 @@ function isBlobUrl(url: string) {
 function toFullUrl(url: string) {
   if (isBlobUrl(url)) return url;
   return `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`;
-}
-
-const MAX_UPLOAD_MB = 4;
-const COMPRESSION_OPTIONS = {
-  maxSizeMB: 2,
-  maxWidthOrHeight: 2400,
-  useWebWorker: true,
-  initialQuality: 0.85,
-  fileType: 'image/webp' as const,
-  preserveExif: true,
-};
-
-function uploadViaXhr(
-  file: File,
-  pathname: string,
-  onProgress?: (pct: number) => void,
-  options?: { skipRecord?: boolean },
-): Promise<{ url: string }> {
-  return new Promise((resolve, reject) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('pathname', pathname);
-    if (options?.skipRecord) formData.append('skipRecord', '1');
-
-    const xhr = new XMLHttpRequest();
-
-    xhr.upload.addEventListener('progress', (e) => {
-      if (e.lengthComputable && onProgress) {
-        onProgress(Math.round((e.loaded / e.total) * 100));
-      }
-    });
-
-    xhr.addEventListener('load', () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try { resolve(JSON.parse(xhr.responseText)); }
-        catch { reject(new Error('Invalid server response')); }
-      } else if (xhr.status === 413) {
-        reject(new Error('File too large — the server rejected the upload. Try a smaller image.'));
-      } else {
-        try {
-          const body = JSON.parse(xhr.responseText);
-          reject(new Error(body.error || `Upload failed (HTTP ${xhr.status})`));
-        } catch { reject(new Error(`Upload failed (HTTP ${xhr.status})`)); }
-      }
-    });
-
-    xhr.addEventListener('error', () => reject(new Error('Network error — check your connection and try again')));
-    xhr.addEventListener('abort', () => reject(new Error('Upload cancelled')));
-
-    xhr.open('POST', '/api/upload-file');
-    xhr.send(formData);
-  });
 }
 
 type OptStatus = 'idle' | 'compressing' | 'uploading' | 'swapping' | 'done' | 'skipped' | 'error';
@@ -249,63 +203,22 @@ export function MediaLibraryClient({
     const { url } = asset;
     try {
       setOptStatus(url, 'compressing');
-      setOptPercent(url, 0);
+      setOptPercent(url, 20);
 
-      const fetchUrl = isBlobUrl(url) ? url : toFullUrl(url);
-      const response = await fetch(fetchUrl);
-      if (!response.ok) {
-        setOptStatus(url, 'error');
-        return 0;
-      }
-
-      const blob = await response.blob();
-      const originalSize = blob.size;
-      const alreadyWebp = blob.type === 'image/webp' || url.toLowerCase().endsWith('.webp');
-
-      if (alreadyWebp) {
+      // Server-side conversion: always produces real WebP, in any browser.
+      const result = await optimizeBlobToWebp(url);
+      if (result.skipped) {
         setOptStatus(url, 'skipped');
         return 0;
       }
 
-      const file = new File([blob], 'image.jpg', { type: blob.type || 'image/jpeg' });
-      const compressed = await imageCompression(file, {
-        ...COMPRESSION_OPTIONS,
-        onProgress: (pct: number) => setOptPercent(url, Math.round(pct * 0.7)),
-      });
-
-      // Guard: reject if compressed file still exceeds Vercel's body limit
-      const compressedMB = compressed.size / (1024 * 1024);
-      if (compressedMB > MAX_UPLOAD_MB) {
-        setOptStatus(url, 'error');
-        return 0;
-      }
-
-      setOptStatus(url, 'uploading');
-      setOptPercent(url, 70);
-
-      const pathSegments = url.split('/');
-      const oldName = pathSegments[pathSegments.length - 1] || 'image';
-      const baseName = oldName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9.-]/g, '_');
-      const blobPath = `optimized/${Date.now()}-${baseName}.webp`;
-
-      const newBlob = await uploadViaXhr(
-        new File([compressed], `${baseName}.webp`, { type: 'image/webp' }),
-        blobPath,
-        (uploadPct) => setOptPercent(url, Math.round(70 + uploadPct * 0.2)),
-        { skipRecord: true },
-      );
-
-      setOptStatus(url, 'swapping');
-      setOptPercent(url, 90);
-      await swapBlobUrl(url, newBlob.url, compressed.size, blobPath);
-
       setAssets(prev => prev.map(a =>
-        a.url === url ? { ...a, url: newBlob.url, mime_type: 'image/webp', size_bytes: compressed.size, filename: blobPath } : a
+        a.url === url ? { ...a, url: result.url, mime_type: 'image/webp', size_bytes: result.sizeBytes } : a
       ));
 
       setOptStatus(url, 'done');
       setOptPercent(url, 100);
-      return originalSize - compressed.size;
+      return result.savedBytes;
     } catch {
       setOptStatus(url, 'error');
       return 0;

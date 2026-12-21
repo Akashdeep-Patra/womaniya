@@ -5,7 +5,7 @@ import { getAllBanners } from '@/actions/banners';
 import { BannerDisplay } from '@/components/storefront/BannerDisplay';
 import type { Metadata }    from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 
 type Props = { params: Promise<{ locale: string }> };
 

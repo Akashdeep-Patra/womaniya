@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BLUR_PLACEHOLDER } from '@/lib/blur-placeholder';
 

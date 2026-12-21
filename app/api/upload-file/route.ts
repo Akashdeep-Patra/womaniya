@@ -5,6 +5,7 @@ import { recordMediaAsset } from '@/actions/media';
 import { ratelimit } from '@/lib/ratelimit';
 import { logger } from '@/lib/logger';
 import { getBlobToken } from '@/lib/blob-token';
+import { toWebp } from '@/lib/webp';
 
 export async function POST(request: Request): Promise<NextResponse> {
   try {
@@ -46,10 +47,32 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const safePath = pathname.replace(/\.\./g, '').replace(/^\/+/, '');
 
-    const blob = await put(safePath, file, {
+    // Convert raster images to real WebP on the server. Browsers that cannot
+    // encode WebP (for example Safari) would otherwise upload PNG bytes named
+    // ".webp". SVG and GIF are stored unchanged.
+    const isPassThrough = file.type === 'image/svg+xml' || file.type === 'image/gif';
+    let body: Buffer | File = file;
+    let contentType = file.type || 'application/octet-stream';
+    let finalPath = safePath;
+    let finalSize = file.size;
+
+    if (!isPassThrough) {
+      try {
+        body = await toWebp(Buffer.from(await file.arrayBuffer()));
+      } catch (e) {
+        logger.warn('Image conversion failed', { error: e });
+        return NextResponse.json({ error: 'Invalid or unsupported image file.' }, { status: 400 });
+      }
+      contentType = 'image/webp';
+      finalSize = body.length;
+      finalPath = safePath.replace(/\.[^./]+$/, '') + '.webp';
+    }
+
+    const blob = await put(finalPath, body, {
       access: 'public',
-      contentType: file.type || 'image/webp',
+      contentType,
       token: getBlobToken(),
+      addRandomSuffix: false,
     });
 
     if (!skipRecord) {
@@ -57,8 +80,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         await recordMediaAsset({
           url: blob.url,
           filename: blob.pathname,
-          mime_type: file.type || 'image/webp',
-          size_bytes: file.size,
+          mime_type: contentType,
+          size_bytes: finalSize,
         });
       } catch (e) {
         logger.warn('Failed to record media asset', { url: blob.url, error: e });

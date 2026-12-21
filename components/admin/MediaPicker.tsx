@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { X, Search, Check } from 'lucide-react';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { MediaAsset } from '@/db/schema';
 

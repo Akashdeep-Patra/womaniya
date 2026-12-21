@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';

@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import { ArrowUpRight, BookOpen, Feather } from 'lucide-react';
 import { AbstractThreadIcon } from '@/components/illustrations/AbstractThreadIcon';
 import { useTranslations } from 'next-intl';

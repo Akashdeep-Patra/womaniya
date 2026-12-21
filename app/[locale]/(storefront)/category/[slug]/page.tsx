@@ -2,7 +2,7 @@ import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { db } from '@/lib/db';
-import Image from 'next/image';
+import Image from '@/components/ui/image';
 import Link from 'next/link';
 import { BLUR_PLACEHOLDER } from '@/lib/blur-placeholder';
 import { EmptyState } from '@/components/storefront/EmptyState';
