@@ -351,19 +351,19 @@ export function HeroSection({ heroImages }: { heroImages?: HeroImage[] }) {
 
               <div className="col-span-5 relative aspect-4/3 rounded-2xl sm:rounded-3xl overflow-hidden bg-muted shadow-md">
                 <motion.div custom={3} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[2].src} alt={resolvedImages[2].alt} fill loading="lazy" className="object-cover" style={{ objectPosition: resolvedImages[2].pos }} sizes={SIZES[2]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[2].src} alt={resolvedImages[2].alt} fill loading="eager" className="object-cover" style={{ objectPosition: resolvedImages[2].pos }} sizes={SIZES[2]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </div>
 
               <div className="col-span-5 relative aspect-3/4 rounded-2xl sm:rounded-3xl overflow-hidden bg-muted shadow-md mt-2">
                 <motion.div custom={4} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[3].src} alt={resolvedImages[3].alt} fill loading="lazy" className="object-cover" style={{ objectPosition: resolvedImages[3].pos }} sizes={SIZES[3]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[3].src} alt={resolvedImages[3].alt} fill loading="eager" className="object-cover" style={{ objectPosition: resolvedImages[3].pos }} sizes={SIZES[3]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </div>
 
               <div className="col-span-7 relative aspect-7/5 rounded-2xl sm:rounded-3xl overflow-hidden bg-muted shadow-md mt-2">
                 <motion.div custom={5} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[4].src} alt={resolvedImages[4].alt} fill loading="lazy" className="object-cover" style={{ objectPosition: resolvedImages[4].pos }} sizes={SIZES[4]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[4].src} alt={resolvedImages[4].alt} fill loading="eager" className="object-cover" style={{ objectPosition: resolvedImages[4].pos }} sizes={SIZES[4]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </div>
             </div>
@@ -404,7 +404,7 @@ export function HeroSection({ heroImages }: { heroImages?: HeroImage[] }) {
                 className="absolute top-[12%] left-[2%] w-[38%] h-[55%] rounded-4xl overflow-hidden shadow-lg border-8 border-background z-0 group bg-muted will-change-transform"
               >
                 <motion.div custom={1} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[4].src} alt={resolvedImages[4].alt} fill loading="lazy" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[4].pos }} sizes={SIZES[4]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[4].src} alt={resolvedImages[4].alt} fill loading="eager" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[4].pos }} sizes={SIZES[4]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </motion.div>
 
@@ -425,7 +425,7 @@ export function HeroSection({ heroImages }: { heroImages?: HeroImage[] }) {
                 className="absolute top-[8%] right-[5%] w-[42%] h-[60%] rounded-4xl overflow-hidden shadow-xl border-8 border-background z-10 group bg-muted will-change-transform"
               >
                 <motion.div custom={3} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[1].src} alt={resolvedImages[1].alt} fill loading="lazy" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[1].pos }} sizes={SIZES[1]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[1].src} alt={resolvedImages[1].alt} fill loading="eager" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[1].pos }} sizes={SIZES[1]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </motion.div>
 
@@ -435,7 +435,7 @@ export function HeroSection({ heroImages }: { heroImages?: HeroImage[] }) {
                 className="absolute bottom-[4%] right-[2%] w-[35%] h-[45%] rounded-3xl overflow-hidden shadow-xl border-8 border-background z-10 group bg-muted will-change-transform"
               >
                 <motion.div custom={4} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[3].src} alt={resolvedImages[3].alt} fill loading="lazy" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[3].pos }} sizes={SIZES[3]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[3].src} alt={resolvedImages[3].alt} fill loading="eager" className="object-cover transition-transform duration-[2s] group-hover:scale-105" style={{ objectPosition: resolvedImages[3].pos }} sizes={SIZES[3]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </motion.div>
 
@@ -445,7 +445,7 @@ export function HeroSection({ heroImages }: { heroImages?: HeroImage[] }) {
                 className="absolute bottom-[20%] right-[32%] w-[22%] aspect-4/5 rounded-[1.25rem] overflow-hidden shadow-2xl border-[6px] border-background z-30 group bg-muted will-change-transform"
               >
                 <motion.div custom={5} initial="hidden" animate={allReady ? "visible" : "hidden"} variants={imageReveal} className="relative w-full h-full">
-                  <Image src={resolvedImages[2].src} alt={resolvedImages[2].alt} fill loading="lazy" className="object-cover transition-transform duration-[2s] group-hover:scale-110" style={{ objectPosition: resolvedImages[2].pos }} sizes={SIZES[2]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
+                  <Image src={resolvedImages[2].src} alt={resolvedImages[2].alt} fill loading="eager" className="object-cover transition-transform duration-[2s] group-hover:scale-110" style={{ objectPosition: resolvedImages[2].pos }} sizes={SIZES[2]} placeholder="blur" blurDataURL={BLUR_PLACEHOLDER} onLoad={markLoaded} onError={markLoaded} />
                 </motion.div>
               </motion.div>
 
